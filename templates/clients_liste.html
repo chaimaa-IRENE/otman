@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Liste des clients</h2>
+        <a href="{{ url_for('formulaire_client') }}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Nouveau client
+        </a>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <input type="text" id="searchInput" class="form-control" placeholder="Rechercher un client...">
+                </div>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-hover" id="clientsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Nom</th>
+                            <th>Entreprise</th>
+                            <th>Email</th>
+                            <th>Téléphone</th>
+                            <th>Conteneurs</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for client in clients %}
+                        <tr>
+                            <td>{{ client.nom }}</td>
+                            <td>{{ client.entreprise or '-' }}</td>
+                            <td>{{ client.email or '-' }}</td>
+                            <td>{{ client.telephone or '-' }}</td>
+                            <td>{{ client.conteneurs|length }}</td>
+                            <td class="text-end">
+                                <a href="{{ url_for('formulaire_client', client_id=client.id) }}" 
+                                   class="btn btn-sm btn-outline-primary" 
+                                   title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <button class="btn btn-sm btn-outline-danger delete-client" 
+                                        data-id="{{ client.id }}"
+                                        data-name="{{ client.nom }}"
+                                        title="Supprimer">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center">Aucun client enregistré</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de confirmation de suppression -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirmer la suppression</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                Êtes-vous sûr de vouloir supprimer le client <strong id="clientName"></strong> ?
+                <p class="text-danger mt-2">Cette action est irréversible.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-danger" id="confirmDelete">Supprimer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Gestion de la recherche
+const searchInput = document.getElementById('searchInput');
+const table = document.getElementById('clientsTable');
+const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+
+searchInput.addEventListener('input', function() {
+    const searchText = this.value.toLowerCase();
+    
+    for (let row of rows) {
+        const cells = row.getElementsByTagName('td');
+        let showRow = false;
+        
+        // Vérifier chaque cellule de la ligne (sauf la dernière qui contient les boutons)
+        for (let i = 0; i < cells.length - 1; i++) {
+            const cellText = cells[i].textContent.toLowerCase();
+            if (cellText.includes(searchText)) {
+                showRow = true;
+                break;
+            }
+        }
+        
+        row.style.display = showRow ? '' : 'none';
+    }
+});
+
+// Gestion de la suppression
+const deleteButtons = document.querySelectorAll('.delete-client');
+const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+const clientNameSpan = document.getElementById('clientName');
+const confirmDeleteBtn = document.getElementById('confirmDelete');
+
+let clientToDelete = null;
+
+deleteButtons.forEach(button => {
+    button.addEventListener('click', function() {
+        clientToDelete = this.dataset.id;
+        clientNameSpan.textContent = this.dataset.name;
+        deleteModal.show();
+    });
+});
+
+confirmDeleteBtn.addEventListener('click', async function() {
+    if (!clientToDelete) return;
+    
+    try {
+        const response = await fetch(`/api/clients/${clientToDelete}`, {
+            method: 'DELETE'
+        });
+        
+        if (response.ok) {
+            // Recharger la page pour afficher la liste mise à jour
+            window.location.reload();
+        } else {
+            const error = await response.json();
+            alert('Erreur: ' + (error.message || 'Impossible de supprimer ce client'));
+        }
+    } catch (error) {
+        console.error('Erreur:', error);
+        alert('Une erreur est survenue lors de la suppression');
+    } finally {
+        deleteModal.hide();
+    }
+});
+</script>
+{% endblock %}

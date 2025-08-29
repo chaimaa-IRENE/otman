@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+
+{% block title %}{% if conteneur_id %}Modifier{% else %}Ajouter un{% endif %} conteneur{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h2 class="mb-0">
+                <i class="fas fa-{% if conteneur_id %}edit{% else %}plus-circle{% endif %} me-2"></i>
+                {% if conteneur_id %}Modifier{% else %}Ajouter un{% endif %} conteneur
+            </h2>
+        </div>
+        <div class="card-body">
+            <form id="conteneurForm" method="POST">
+                <input type="hidden" id="conteneurId" value="{{ conteneur_id or '' }}">
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="numero" class="form-label">Numéro du conteneur <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="numero" required 
+                               pattern="[A-Za-z]{4}[0-9]{7}" 
+                               title="Le numéro doit contenir 4 lettres suivies de 7 chiffres">
+                        <div class="form-text">Format: 4 lettres suivies de 7 chiffres (ex: ABCD1234567)</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="type_conteneur" class="form-label">Type de conteneur <span class="text-danger">*</span></label>
+                        <select class="form-select" id="type_conteneur" required>
+                            <option value="">Sélectionnez un type</option>
+                            <option value="20_pieds">20 pieds</option>
+                            <option value="40_pieds">40 pieds</option>
+                            <option value="40_pieds_hc">40 pieds HC</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="statut" class="form-label">Statut <span class="text-danger">*</span></label>
+                        <select class="form-select" id="statut" required>
+                            <option value="">Sélectionnez un statut</option>
+                            <option value="en_stock">En stock</option>
+                            <option value="en_transit">En transit</option>
+                            <option value="en_chargement">En chargement</option>
+                            <option value="en_dechargement">En déchargement</option>
+                            <option value="en_maintenance">En maintenance</option>
+                            <option value="hors_service">Hors service</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="client_id" class="form-label">Client</label>
+                        <select class="form-select" id="client_id">
+                            <option value="">Sélectionnez un client</option>
+                            {% for client in clients %}
+                            <option value="{{ client.id }}">
+                                {{ client.nom }}{% if client.entreprise %} ({{ client.entreprise }}){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="date_entree" class="form-label">Date d'entrée</label>
+                        <input type="date" class="form-control" id="date_entree">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="date_sortie" class="form-label">Date de sortie</label>
+                        <input type="date" class="form-control" id="date_sortie">
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <a href="{{ url_for('liste_conteneurs') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Retour
+                    </a>
+                    <div>
+                        {% if conteneur_id %}
+                        <button type="button" id="deleteButton" class="btn btn-danger me-2">
+                            <i class="fas fa-trash me-1"></i> Supprimer
+                        </button>
+                        {% endif %}
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-1"></i> Enregistrer
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+console.log('Script chargé');
+
+// Charger les données du conteneur si on est en mode édition
+const conteneurId = document.getElementById('conteneurId') ? document.getElementById('conteneurId').value : null;
+console.log('Conteneur ID:', conteneurId);
+
+// Fonction pour charger les données du conteneur
+function loadConteneurData() {
+    console.log('Tentative de chargement des données du conteneur');
+    if (!conteneurId) {
+        console.log('Aucun ID de conteneur, chargement annulé');
+        return;
+    }
+    
+    console.log('Récupération des données du conteneur depuis l\'API');
+    fetch(`/api/conteneurs/${conteneurId}`)
+        .then(response => {
+            console.log('Réponse reçue:', response.status);
+            if (!response.ok) {
+                throw new Error('Erreur lors du chargement du conteneur: ' + response.status);
+            }
+            return response.json();
+        })
+        .then(conteneur => {
+            console.log('Données du conteneur reçues:', conteneur);
+            // Remplir le formulaire avec les données du conteneur
+            document.getElementById('numero').value = conteneur.numero || '';
+            document.getElementById('type_conteneur').value = conteneur.type_conteneur || '';
+            document.getElementById('statut').value = conteneur.statut || '';
+            document.getElementById('client_id').value = conteneur.client_id || '';
+            
+            // Formater les dates au format YYYY-MM-DD
+            if (conteneur.date_entree) {
+                const dateEntree = new Date(conteneur.date_entree);
+                document.getElementById('date_entree').value = dateEntree.toISOString().split('T')[0];
+            }
+            
+            if (conteneur.date_sortie) {
+                const dateSortie = new Date(conteneur.date_sortie);
+                document.getElementById('date_sortie').value = dateSortie.toISOString().split('T')[0];
+            }
+            console.log('Formulaire rempli avec les données du conteneur');
+        })
+        .catch(error => {
+            console.error('Erreur lors du chargement du conteneur:', error);
+            alert('Erreur lors du chargement des données du conteneur: ' + error.message);
+        });
+}
+
+// Gestion de la soumission du formulaire
+function setupFormSubmission() {
+    console.log('Configuration de la soumission du formulaire');
+    const form = document.getElementById('conteneurForm');
+    if (!form) {
+        console.error('Formulaire non trouvé');
+        return;
+    }
+    
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        console.log('Soumission du formulaire');
+        
+        const formData = {
+            numero: document.getElementById('numero').value,
+            type_conteneur: document.getElementById('type_conteneur').value,
+            statut: document.getElementById('statut').value,
+            client_id: document.getElementById('client_id').value || null,
+            date_entree: document.getElementById('date_entree').value || null,
+            date_sortie: document.getElementById('date_sortie').value || null
+        };
+        
+        console.log('Données du formulaire:', formData);
+        
+        const submitButton = document.querySelector('button[type="submit"]');
+        if (!submitButton) {
+            console.error('Bouton de soumission non trouvé');
+            return;
+        }
+        
+        const originalButtonText = submitButton.innerHTML;
+        
+        // Désactiver le bouton pendant l'envoi
+        submitButton.disabled = true;
+        submitButton.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Enregistrement...';
+        
+        const url = conteneurId ? `/api/conteneurs/${conteneurId}` : '/api/conteneurs';
+        const method = conteneurId ? 'PUT' : 'POST';
+        
+        console.log('Envoi de la requête', method, 'vers', url);
+        
+        fetch(url, {
+            method: method,
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify(formData)
+        })
+        .then(response => {
+            console.log('Réponse reçue:', response.status);
+            if (!response.ok) {
+                return response.json().then(err => {
+                    throw new Error(err.message || 'Erreur lors de la requête');
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Données de la réponse:', data);
+            if (data.message) {
+                alert(data.message);
+            }
+            if (data.id || conteneurId) {
+                console.log('Redirection vers la liste des conteneurs');
+                window.location.href = '{{ url_for("liste_conteneurs") }}';
+            }
+        })
+        .catch(error => {
+            console.error('Erreur lors de la soumission du formulaire:', error);
+            alert('Erreur: ' + (error.message || 'Une erreur est survenue lors de l\'enregistrement'));
+        })
+        .finally(() => {
+            // Réactiver le bouton dans tous les cas
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.innerHTML = originalButtonText;
+            }
+        });
+    });
+}
+
+// Gestion de la suppression
+function setupDeleteButton() {
+    console.log('Configuration du bouton de suppression');
+    const deleteButton = document.getElementById('deleteButton');
+    if (!deleteButton) {
+        console.log('Aucun bouton de suppression trouvé (normal si création)');
+        return;
+    }
+    
+    deleteButton.addEventListener('click', function() {
+        console.log('Clic sur le bouton de suppression');
+        if (confirm('Êtes-vous sûr de vouloir supprimer ce conteneur ? Cette action est irréversible.')) {
+            console.log('Suppression confirmée, envoi de la requête DELETE');
+            fetch(`/api/conteneurs/${conteneurId}`, {
+                method: 'DELETE',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => {
+                console.log('Réponse de suppression reçue:', response.status);
+                if (!response.ok) {
+                    return response.json().then(err => {
+                        throw new Error(err.message || 'Erreur lors de la suppression');
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Suppression réussie:', data);
+                if (data.message) {
+                    alert(data.message);
+                }
+                console.log('Redirection vers la liste des conteneurs');
+                window.location.href = '{{ url_for("liste_conteneurs") }}';
+            })
+            .catch(error => {
+                console.error('Erreur lors de la suppression:', error);
+                alert('Erreur lors de la suppression: ' + (error.message || 'Erreur inconnue'));
+            });
+        }
+    });
+}
+
+// Initialisation du formulaire quand le DOM est chargé
+console.log('Ajout des écouteurs d\'événements');
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('DOM chargé, initialisation du formulaire');
+    loadConteneurData();
+    setupFormSubmission();
+    setupDeleteButton();
+    console.log('Initialisation terminée');
+});
+</script>
+{% endblock %}

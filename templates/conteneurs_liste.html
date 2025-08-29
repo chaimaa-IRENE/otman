@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liste des Conteneurs</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css">
+    <style>
+        .container-custom {
+            max-width: 1400px;
+        }
+        .table-responsive {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+        }
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: capitalize;
+        }
+        .status-en_stock { background-color: #d4edda; color: #155724; }
+        .status-en_transit { background-color: #cce5ff; color: #004085; }
+        .status-en_chargement { background-color: #fff3cd; color: #856404; }
+        .status-en_dechargement { background-color: #e2e3e5; color: #383d41; }
+        .status-en_maintenance { background-color: #f8d7da; color: #721c24; }
+        .status-hors_service { background-color: #343a40; color: white; }
+        .filter-card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            padding: 20px;
+        }
+        .action-buttons .btn {
+            margin-right: 5px;
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-box-seam me-2"></i>Gestion des Conteneurs
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">
+                            <i class="bi bi-speedometer2 me-1"></i>Tableau de bord
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/conteneurs">
+                            <i class="bi bi-box-seam me-1"></i>Conteneurs
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/clients">
+                            <i class="bi bi-people me-1"></i>Clients
+                        </a>
+                    </li>
+                </ul>
+                <a href="/conteneurs/ajouter" class="btn btn-primary">
+                    <i class="bi bi-plus-circle me-1"></i>Nouveau conteneur
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container container-custom py-4">
+        {% extends "base.html" %}
+
+        {% block content %}
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-box me-2"></i>Gestion des conteneurs</h2>
+                <a href="{{ url_for('formulaire_conteneur') }}" class="btn btn-primary">
+                    <i class="fas fa-plus me-1"></i> Nouveau conteneur
+                </a>
+            </div>
+
+            <!-- Filtres -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Filtres</h5>
+                    <form class="row g-3" id="filterForm">
+                        <div class="col-md-3">
+                            <label for="statut" class="form-label">Statut</label>
+                            <select class="form-select" id="statut" name="statut">
+                                <option value="">Tous les statuts</option>
+                                <option value="en_stock" {% if statut_courant == 'en_stock' %}selected{% endif %}>En stock</option>
+                                <option value="en_transit" {% if statut_courant == 'en_transit' %}selected{% endif %}>En transit</option>
+                                <option value="en_chargement" {% if statut_courant == 'en_chargement' %}selected{% endif %}>En chargement</option>
+                                <option value="en_dechargement" {% if statut_courant == 'en_dechargement' %}selected{% endif %}>En déchargement</option>
+                                <option value="en_maintenance" {% if statut_courant == 'en_maintenance' %}selected{% endif %}>En maintenance</option>
+                                <option value="hors_service" {% if statut_courant == 'hors_service' %}selected{% endif %}>Hors service</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="type" class="form-label">Type</label>
+                            <select class="form-select" id="type" name="type">
+                                <option value="">Tous les types</option>
+                                <option value="20_pieds" {% if type_courant == '20_pieds' %}selected{% endif %}>20 pieds</option>
+                                <option value="40_pieds" {% if type_courant == '40_pieds' %}selected{% endif %}>40 pieds</option>
+                                <option value="40_pieds_hc" {% if type_courant == '40_pieds_hc' %}selected{% endif %}>40 pieds HC</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="client_id" class="form-label">Client</label>
+                            <select class="form-select" id="client_id" name="client_id">
+                                <option value="">Tous les clients</option>
+                                {% for client in clients %}
+                                <option value="{{ client.id }}" {% if client_courant == client.id %}selected{% endif %}>
+                                    {{ client.nom }}{% if client.entreprise %} ({{ client.entreprise }}){% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-filter me-1"></i> Filtrer
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Tableau des conteneurs -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Numéro</th>
+                                    <th>Type</th>
+                                    <th>Statut</th>
+                                    <th>Date d'entrée</th>
+                                    <th>Client</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for conteneur in conteneurs %}
+                                <tr>
+                                    <td>{{ conteneur.numero }}</td>
+                                    <td>{{ conteneur.type_conteneur|replace('_', ' ')|title }}</td>
+                                    <td>
+                                        <span class="badge status-{{ conteneur.statut }}">
+                                            {{ conteneur.statut|replace('_', ' ')|title }}
+                                        </span>
+                                    </td>
+                                    <td>{{ conteneur.date_entree.strftime('%d/%m/%Y') if conteneur.date_entree else '-' }}</td>
+                                    <td>{{ conteneur.client.nom if conteneur.client else 'Aucun' }}</td>
+                                    <td class="text-end">
+                                        <a href="{{ url_for('formulaire_conteneur', conteneur_id=conteneur.id) }}" 
+                                           class="btn btn-sm btn-outline-primary" 
+                                           title="Modifier">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <button class="btn btn-sm btn-outline-danger delete-conteneur" 
+                                                data-id="{{ conteneur.id }}"
+                                                data-numero="{{ conteneur.numero }}"
+                                                title="Supprimer">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center">Aucun conteneur trouvé</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de confirmation de suppression -->
+        <div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Confirmer la suppression</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                    </div>
+                    <div class="modal-body">
+                        Êtes-vous sûr de vouloir supprimer le conteneur <strong id="conteneurNumero"></strong> ?
+                        <p class="text-danger mt-2">Cette action est irréversible.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <button type="button" class="btn btn-danger" id="confirmDelete">Supprimer</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% endblock %}
+
+        {% block scripts %}
+        <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const deleteButtons = document.querySelectorAll('.delete-conteneur');
+            const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+            const conteneurNumero = document.getElementById('conteneurNumero');
+            const confirmDeleteBtn = document.getElementById('confirmDelete');
+            let conteneurToDelete = null;
+
+            // Fonction pour afficher une notification
+            function showNotification(message, type = 'success') {
+                const notification = document.createElement('div');
+                notification.className = `position-fixed top-0 end-0 m-3 alert alert-${type} alert-dismissible fade show`;
+                notification.role = 'alert';
+                notification.innerHTML = `
+                    <div class="d-flex align-items-center">
+                        <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} me-2"></i>
+                        <div>${message}</div>
+                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                `;
+                document.body.appendChild(notification);
+                
+                // Supprimer la notification après 5 secondes
+                setTimeout(() => {
+                    notification.remove();
+                }, 5000);
+            }
+
+            // Gestion du clic sur le bouton de suppression
+            deleteButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    conteneurToDelete = this.getAttribute('data-id');
+                    const numeroConteneur = this.getAttribute('data-numero');
+                    if (!conteneurToDelete) {
+                        console.error('ID du conteneur manquant');
+                        showNotification('Erreur: ID du conteneur manquant', 'danger');
+                        return;
+                    }
+                    conteneurNumero.textContent = numeroConteneur || 'ce conteneur';
+                    deleteModal.show();
+                });
+            });
+
+            // Gestion de la confirmation de suppression
+            confirmDeleteBtn.addEventListener('click', async function() {
+    if (!conteneurToDelete) {
+        showNotification('Erreur: Aucun conteneur sélectionné', 'danger');
+        return;
+    }
+    
+    this.disabled = true;
+    this.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Suppression...';
+    
+    try {
+        const response = await fetch(`/api/conteneurs/${conteneurToDelete}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok && result.success) {
+            showNotification('Le conteneur a été supprimé avec succès', 'success');
+            const row = document.querySelector(`.delete-conteneur[data-id="${conteneurToDelete}"]`).closest('tr');
+            if (row) {
+                row.style.opacity = '0';
+                setTimeout(() => row.remove(), 300);
+            }
+        } else {
+            throw new Error(result.message || 'Erreur lors de la suppression');
+        }
+    } catch (error) {
+        console.error('Erreur:', error);
+        showNotification(error.message || 'Erreur lors de la suppression', 'danger');
+    } finally {
+        this.disabled = false;
+        this.innerHTML = 'Supprimer';
+        deleteModal.hide();
+        conteneurToDelete = null;
+    }
+});
+            // Réinitialiser la modale quand elle est fermée
+            document.getElementById('deleteModal').addEventListener('hidden.bs.modal', function () {
+                conteneurToDelete = null;
+                confirmDeleteBtn.disabled = false;
+                confirmDeleteBtn.innerHTML = 'Supprimer';
+            });
+        });
+        </script>
+        {% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
