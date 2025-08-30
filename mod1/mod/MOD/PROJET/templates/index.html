@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tableau de Bord - Gestion des Conteneurs</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css">
+    <style>
+        .stat-card {
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+            margin-bottom: 20px;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        .stat-card .card-body {
+            padding: 1.5rem;
+        }
+        .stat-icon {
+            font-size: 2.5rem;
+            opacity: 0.8;
+            margin-bottom: 10px;
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .recent-container {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    {% extends "base.html" %}
+    
+    {% block title %}Tableau de Bord - Gestion des Conteneurs{% endblock %}
+
+    {% block hero %}
+    <div class="container-hero">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-8 mx-auto text-center">
+                    <h1 class="hero-title">Bienvenue sur la plateforme de gestion des conteneurs</h1>
+                    <p class="hero-subtitle">Gérez efficacement votre parc de conteneurs avec Marsa Maroc</p>
+                    <a href="{{ url_for('liste_conteneurs') }}" class="btn btn-light btn-lg me-2">
+                        <i class="fas fa-box me-2"></i>Voir les conteneurs
+                    </a>
+                    <a href="{{ url_for('formulaire_conteneur') }}" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-plus-circle me-2"></i>Ajouter un conteneur
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endblock %}
+
+    {% block content %}
+    <div class="row mb-5">
+        <div class="col-md-12">
+            <h2 class="mb-4">Tableau de bord</h2>
+        </div>
+        
+        <!-- Cartes de statistiques -->
+        <div class="col-md-3 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-boxes fa-3x text-primary"></i>
+                    </div>
+                    <h3 class="card-title">{{ stats.total_conteneurs }}</h3>
+                    <p class="card-text">Conteneurs au total</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-warehouse fa-3x text-success"></i>
+                    </div>
+                    <h3 class="card-title">{{ stats.conteneurs_disponibles }}</h3>
+                    <p class="card-text">Disponibles</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-tools fa-3x text-warning"></i>
+                    </div>
+                    <h3 class="card-title">{{ stats.conteneurs_maintenance }}</h3>
+                    <p class="card-text">En maintenance</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-users fa-3x text-info"></i>
+                    </div>
+                    <h3 class="card-title">{{ stats.total_clients }}</h3>
+                    <p class="card-text">Clients</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Derniers conteneurs ajoutés -->
+        <div class="col-md-8 mb-4">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Derniers conteneurs ajoutés</h5>
+                    <a href="{{ url_for('liste_conteneurs') }}" class="btn btn-sm btn-outline-primary">
+                        Voir tout <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>N° Conteneur</th>
+                                    <th>Type</th>
+                                    <th>Taille</th>
+                                    <th>Statut</th>
+                                    <th>Client</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for conteneur in derniers_conteneurs %}
+                                <tr>
+                                    <td>{{ conteneur.numero }}</td>
+                                    <td>{{ conteneur.type }}</td>
+                                    <td>{{ conteneur.taille }} pieds</td>
+                                    <td>
+                                        <span class="status-badge status-{{ conteneur.statut|lower|replace(' ', '_') }}">
+                                            {{ conteneur.statut }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if conteneur.client %}
+                                            {{ conteneur.client.nom }}
+                                        {% else %}
+                                            - 
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('formulaire_conteneur', conteneur_id=conteneur.id) }}" 
+                                           class="btn btn-sm btn-outline-primary"
+                                           data-bs-toggle="tooltip" 
+                                           title="Modifier">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center">Aucun conteneur trouvé</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Galerie de conteneurs -->
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Galerie des conteneurs</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div id="carouselConteneurs" class="carousel slide" data-bs-ride="carousel">
+                        <div class="carousel-inner">
+                            <div class="carousel-item active">
+                                <img src="{{ url_for('static', filename='images/conteneurs/conteneur1.jpeg') }}" 
+                                     class="d-block w-100" alt="Conteneurs Marsa Maroc">
+                                <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 p-2">
+                                    <p class="mb-0">Parc de conteneurs Marsa Maroc</p>
+                                </div>
+                            </div>
+                            <div class="carousel-item">
+                                <img src="{{ url_for('static', filename='images/conteneurs/conteneur2.jpeg') }}" 
+                                     class="d-block w-100" alt="Terminal de conteneurs">
+                                <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 p-2">
+                                    <p class="mb-0">Terminal de conteneurs moderne</p>
+                                </div>
+                            </div>
+                            <div class="carousel-item">
+                                <img src="{{ url_for('static', filename='images/conteneurs/conteneur3.jpeg') }}" 
+                                     class="d-block w-100" alt="Chargement de conteneurs">
+                                <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 p-2">
+                                    <p class="mb-0">Chargement de conteneurs</p>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="carousel-control-prev" type="button" data-bs-target="#carouselConteneurs" data-bs-slide="prev">
+                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Précédent</span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#carouselConteneurs" data-bs-slide="next">
+                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Suivant</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Carte d'actions rapides -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Actions rapides</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('formulaire_conteneur') }}" class="btn btn-primary mb-2">
+                            <i class="fas fa-plus-circle me-2"></i>Nouveau conteneur
+                        </a>
+                        <a href="{{ url_for('formulaire_client') }}" class="btn btn-outline-secondary mb-2">
+                            <i class="fas fa-user-plus me-2"></i>Nouveau client
+                        </a>
+                        <a href="#" class="btn btn-outline-info mb-2" data-bs-toggle="modal" data-bs-target="#rapportModal">
+                            <i class="fas fa-file-export me-2"></i>Générer un rapport
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Rapport -->
+    <div class="modal fade" id="rapportModal" tabindex="-1" aria-labelledby="rapportModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="rapportModalLabel">Générer un rapport</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <form>
+                        <div class="mb-3">
+                            <label for="typeRapport" class="form-label">Type de rapport</label>
+                            <select class="form-select" id="typeRapport">
+                                <option value="inventaire">Inventaire des conteneurs</option>
+                                <option value="etat">État des conteneurs</option>
+                                <option value="location">Conteneurs en location</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="dateDebut" class="form-label">Date de début</label>
+                            <input type="date" class="form-control" id="dateDebut">
+                        </div>
+                        <div class="mb-3">
+                            <label for="dateFin" class="form-label">Date de fin</label>
+                            <input type="date" class="form-control" id="dateFin">
+                        </div>
+                        <div class="mb-3">
+                            <label for="formatRapport" class="form-label">Format</label>
+                            <select class="form-select" id="formatRapport">
+                                <option value="pdf">PDF</option>
+                                <option value="excel">Excel</option>
+                                <option value="csv">CSV</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="button" class="btn btn-primary">Générer le rapport</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endblock %}
+
+    {% block extra_js %}
+    <script>
+    // Activer les tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // Initialiser le carrousel avec un intervalle de 5 secondes
+    var myCarousel = document.querySelector('#carouselConteneurs');
+    if (myCarousel) {
+        var carousel = new bootstrap.Carousel(myCarousel, {
+            interval: 5000,
+            ride: 'carousel'
+        });
+    }
+    </script>
+    {% endblock %}
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

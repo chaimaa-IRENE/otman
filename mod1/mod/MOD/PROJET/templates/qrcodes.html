@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Codes QR des Conteneurs</h2>
+    <div class="row">
+        {% for container in containers %}
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Conteneur {{ container.numero }}</h5>
+                    <div class="mb-3">
+                        <img src="{{ url_for('qr_code', container_id=container.id) }}" 
+                             alt="QR Code pour le conteneur {{ container.numero }}"
+                             class="img-fluid">
+                    </div>
+                    <p class="card-text">
+                        <strong>Type:</strong> {{ container.type_conteneur }}<br>
+                        <strong>Statut:</strong> {{ container.statut }}
+                    </p>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
